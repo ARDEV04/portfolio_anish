@@ -2,13 +2,12 @@
 
 Personal portfolio for Anish Ranjan, full-stack engineer (React, Next.js, Node.js, TypeScript).
 
-A single self-contained page: hand-written HTML, CSS and vanilla JavaScript, with two Three.js (r128) scenes:
+A page that builds itself: a team of cursors draws, types and counts every element into place as you scroll, and takes it apart again as you scroll back.
 
-- **Delivery network globe** in the hero: packets travel between nodes, some fail and retry, modelled on [EventRelay](https://github.com/ARDEV04/eventrelay).
-- **Stack layers** in the tech-stack section: a request passes down through each layer and back; hovering a skill row lifts its layer.
-- 3D pointer tilt on project cards.
+- `?film` in the address, or the F key, scrolls through the page on its own.
+- "Show all" in the bottom bar skips the animation. Reduced-motion settings turn it off.
 
-Scenes only render while on screen, respect `prefers-reduced-motion`, and fall back to a flat layout without WebGL.
+Hand-written HTML, CSS and vanilla JavaScript in `index.html`, plus the cut-out photo `me.webp` and the line figure (`retry-gate.js`, drawn with the [Hairline](https://github.com/lucasmarkes) engine in `hairline-kernel.js`). Fonts come from Google Fonts.
 
 ## Run locally
 
@@ -20,4 +19,4 @@ npx serve .
 
 ## Deploy
 
-Any static host works: GitHub Pages (Settings → Pages → this branch, root), Vercel or Netlify (no build command, output directory `.`).
+Any static host works. Publish `index.html`, `me.webp`, `hairline-kernel.js` and `retry-gate.js`; `vercel.json` already does this.

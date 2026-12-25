@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "mkdir -p dist && cp index.html dist/",
+  "buildCommand": "mkdir -p dist && cp index.html me.webp hairline-kernel.js retry-gate.js dist/",
   "outputDirectory": "dist"
 }
