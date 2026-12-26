@@ -184,8 +184,8 @@ footer{max-width:1200px;margin:110px auto 0;padding:26px 24px;border-top:1px sol
 @keyframes flicker{0%,18%{opacity:1}20%{opacity:.25}24%,52%{opacity:1}55%{opacity:.4}60%,100%{opacity:1}}
 
 #layer{position:absolute;left:0;top:0;width:100%;overflow:clip;pointer-events:none;z-index:50}
-.cursor{position:absolute;left:0;top:0;width:22px;height:22px;will-change:transform;transition:opacity .5s}
-#layer.done .cursor{opacity:0}
+.cursor{position:absolute;left:0;top:0;width:22px;height:22px;will-change:transform;opacity:0;transition:opacity .25s}
+.cursor.on{opacity:1}
 .cursor svg{position:absolute;overflow:visible;transition:opacity .15s}
 .cursor .beam,.cursor.typing .arrow{opacity:0}.cursor.typing .beam{opacity:1}
 .sel{position:absolute;left:0;top:0;border:1px solid #4c8dff;background:rgb(76 141 255/.08)}
@@ -609,8 +609,7 @@ function addAgent() {
   const c = COLOURS[agents.length % COLOURS.length];
   el.innerHTML = `<svg class="arrow" width="22" height="22" viewBox="0 0 22 22"><path d="M2 2 20 10 12 12 9 20Z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><svg class="beam" width="12" height="22" viewBox="0 0 12 22"><path d="M2 2h8M6 2v18M2 20h8" stroke="${c}" stroke-width="2" fill="none"/></svg>`;
   layer.append(el);
-  const a = { el, busy: false, x: Math.random() * innerWidth, y: scrollY + (Math.random() < .5 ? -40 : innerHeight + 40), tx: 0, ty: 0 };
-  a.tx = a.x; a.ty = a.y;
+  const a = { el, busy: false, x: 0, y: 0 };
   place(a);
   agents.push(a);
   countAgents(agents.length);
@@ -721,15 +720,17 @@ function frame(now) {
     if (g === it.p && (g === 0 || g === 1)) return;
     if (it.hero && age < it.delay) return;
     const step = dt * pace * (g < it.p ? 1.5 : 1) / it.seconds;
+    const before = it.p;
     const next = away || frozen ? g : it.p + Math.max(-step, Math.min(step, g - it.p));
     if (next !== it.p) direction = Math.sign(next - it.p);
     it.p = next;
     const at = draw(it, r);
-    if (at) working.push({ it, at });
+    if (at && next !== before) working.push({ it, at });
     else if (it.agent) { it.agent.busy = false; it.agent = null; }
   });
 
   const k = 1 - Math.exp(-dt * 14);
+  working.sort((a, b) => b.it.typed - a.it.typed);
   working.forEach(({ it, at: [x, y] }) => {
     if (!it.agent) {
       const free = agents.filter(a => !a.busy);
@@ -737,40 +738,21 @@ function frame(now) {
       const d = a => (a.x - x) ** 2 + (a.y - y) ** 2;
       it.agent = free.reduce((best, a) => d(a) < d(best) ? a : best);
       it.agent.busy = true;
+      it.agent.x = clampX(x);
+      it.agent.y = y;
     }
     const a = it.agent;
-    a.tx = a.x += (clampX(x) - a.x) * k;
-    a.ty = a.y += (y - a.y) * k;
+    a.x += (clampX(x) - a.x) * k;
+    a.y += (y - a.y) * k;
     a.el.classList.toggle('typing', it.typed && it.p >= .25);
     place(a);
   });
-  agents.forEach(a => {
-    if (a.busy) return;
-    a.el.classList.remove('typing');
-    a.x += (a.tx - a.x) * k / 4;
-    a.y += (a.ty - a.y) * k / 4;
-    place(a);
-  });
-
+  agents.forEach(a => a.el.classList.toggle('on', a.busy));
   const complete = done === all.length;
   layer.classList.toggle('done', complete);
   countAgents(complete ? 0 : agents.length);
   $('#state').textContent = direction > 0 ? 'Building' : direction < 0 ? 'Reversing' : complete ? 'Live' : 'Scroll to build';
   $('#skip').hidden = frozen || complete;
-}
-
-// idle agents hover near what is still waiting on screen
-function hover() {
-  if (!layer || done === all.length) return;
-  const near = all.filter(el => !el.classList.contains('built') && el.getClientRects().length)
-    .map(el => el.getBoundingClientRect()).filter(r => r.top > -40 && r.top < innerHeight);
-  agents.filter(a => !a.busy).forEach(a => {
-    const off = a.y < scrollY || a.y > scrollY + innerHeight;
-    if (!off && Math.random() > .35) return;
-    const r = near.length ? near[Math.floor(Math.random() * near.length)] : { left: Math.random() * innerWidth, top: 80 + Math.random() * (innerHeight - 200), width: 0, height: 0 };
-    a.tx = clampX(r.left + r.width * Math.random() + Math.random() * 120 - 60);
-    a.ty = r.top + scrollY + r.height * Math.random() + Math.random() * 100 - 40;
-  });
 }
 
 const sizeLayer = () => { if (layer) layer.style.height = document.body.scrollHeight + 'px'; };
@@ -790,7 +772,7 @@ function begin() {
   $('#done').textContent = 0;
   $('#total').textContent = all.length;
   $('#prog').value = 0;
-  for (let i = 0; i < (innerWidth <= 900 ? 8 : 18); i++) addAgent();
+  for (let i = 0; i < (innerWidth <= 900 ? 2 : 3); i++) addAgent();
 }
 
 /* ---------- self-scroll: add ?film to the address, or press F ---------- */
@@ -831,7 +813,6 @@ addEventListener('focusin', e => {
 
 if (!still) document.fonts.ready.then(() => {
   begin();
-  setInterval(hover, 600);
   requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('film')) film();
 });
